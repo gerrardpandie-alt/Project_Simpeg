@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SIMPEG Cloud — Sistem Informasi Kepegawaian</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <div class="layout">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-logo">SC</div>
+        <div>
+          <h2>SIMPEG Cloud</h2>
+          <span>HR Management System</span>
+        </div>
+      </div>
+
+      <nav class="nav-menu">
+        <a href="#dashboard" class="nav-item active">Dashboard & Data</a>
+        <a href="#formSection" class="nav-item">Tambah Pegawai</a>
+        <a href="#tabelSection" class="nav-item">Direktori Pegawai</a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="cloud-status">
+          <span class="dot" id="statusDot"></span>
+          <span id="statusText">Menghubungkan Cloud...</span>
+        </div>
+        <p class="author">Gerrard Pandie • 248111025</p>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content" id="dashboard">
+      <header class="topbar">
+        <div>
+          <h1>Manajemen Data Kepegawaian</h1>
+          <p>Terintegrasi Real-Time dengan PostgreSQL Cloud (Supabase)</p>
+        </div>
+        <button class="btn-primary" onclick="scrollToForm()">+ Pegawai Baru</button>
+      </header>
+
+      <!-- Kartu Statistik -->
+      <section class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon blue">👥</div>
+          <div>
+            <span>Total Pegawai</span>
+            <strong id="totalPegawai">0</strong>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon green">✅</div>
+          <div>
+            <span>Pegawai Aktif</span>
+            <strong id="totalAktif">0</strong>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon amber">🏖️</div>
+          <div>
+            <span>Sedang Cuti / Nonaktif</span>
+            <strong id="totalCuti">0</strong>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon purple">🏢</div>
+          <div>
+            <span>Total Divisi</span>
+            <strong id="totalDivisi">0</strong>
+          </div>
+        </div>
+      </section>
+
+      <!-- Form Input / Edit -->
+      <section class="card-box" id="formSection">
+        <div class="card-header">
+          <h3 id="formTitle">Tambah Data Pegawai Baru</h3>
+          <span class="subtitle">Lengkapi biodata, penempatan divisi, dan jabatan pegawai</span>
+        </div>
+        <form id="pegawaiForm" class="modern-form">
+          <input type="hidden" id="pegawaiId" />
+          <div class="form-group">
+            <label for="nip">Nomor Induk Pegawai (NIP)</label>
+            <input type="text" id="nip" placeholder="Contoh: NIP-0051" required />
+          </div>
+          <div class="form-group">
+            <label for="nama">Nama Lengkap</label>
+            <input type="text" id="nama" placeholder="Masukkan nama lengkap" required />
+          </div>
+          <div class="form-group">
+            <label for="email">Email Perusahaan</label>
+            <input type="email" id="email" placeholder="nama@kantor.id" required />
+          </div>
+          <div class="form-group">
+            <label for="divisiSelect">Divisi / Departemen</label>
+            <select id="divisiSelect" required></select>
+          </div>
+          <div class="form-group">
+            <label for="jabatanSelect">Jabatan</label>
+            <select id="jabatanSelect" required></select>
+          </div>
+          <div class="form-group">
+            <label for="statusSelect">Status Kepegawaian</label>
+            <select id="statusSelect">
+              <option value="Aktif">Aktif</option>
+              <option value="Cuti">Cuti</option>
+              <option value="Nonaktif">Nonaktif</option>
+            </select>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn-primary" id="submitBtn">Simpan Data Pegawai</button>
+            <button type="button" class="btn-secondary" id="cancelBtn" style="display:none;">Batal Edit</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Tabel Direktori Pegawai -->
+      <section class="card-box" id="tabelSection">
+        <div class="table-toolbar">
+          <div>
+            <h3>Direktori Pegawai</h3>
+            <span class="subtitle" id="tableCountText">Menampilkan 0 data pegawai</span>
+          </div>
+          <div class="filter-controls">
+            <select id="filterDivisi">
+              <option value="">Semua Divisi</option>
+            </select>
+            <input type="text" id="searchInput" placeholder="Cari NIP, nama, atau email..." />
+          </div>
+        </div>
+
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>No</th>
+                <th>Pegawai</th>
+                <th>NIP</th>
+                <th>Divisi</th>
+                <th>Jabatan & Gaji Pokok</th>
+                <th>Status</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="pegawaiTableBody">
+              <tr><td colspan="7" class="empty-state">Memuat data dari cloud...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Toast Notifikasi -->
+  <div id="toast" class="toast"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
