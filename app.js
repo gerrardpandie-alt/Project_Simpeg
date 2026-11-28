@@ -381,9 +381,9 @@ window.cetakLaporanPegawaiPDF = function () {
 
   doc.setFont("helvetica", "normal");
   doc.setFontSize(9.5);
-  doc.text("( ............................................................ )", ttdX, finalY + 30);
+  doc.text("( Gerrard Pandie )", ttdX, finalY + 30);
   doc.setFont("helvetica", "bold");
-  doc.text("NIP. ........................................", ttdX, finalY + 35.5);
+  doc.text("NIP. 248111025", ttdX, finalY + 35.5);
 
   doc.save("Laporan_Data_Pegawai_Kantor_Pelayanan_Terpadu_Citra_Bangsa.pdf");
 };
