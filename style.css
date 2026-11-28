@@ -14,6 +14,104 @@
 * { box-sizing: border-box; font-family: 'Inter', sans-serif; }
 body { margin: 0; background: var(--bg-main); color: var(--text-dark); }
 
+/* Gerbang Login */
+.login-overlay {
+  position: fixed;
+  inset: 0;
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 9999;
+}
+
+.login-card {
+  background: var(--bg-card);
+  width: 100%;
+  max-width: 410px;
+  padding: 32px;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  box-shadow: 0 20px 25px -5px rgba(15, 23, 42, 0.25);
+}
+
+.login-header {
+  text-align: center;
+  margin-bottom: 24px;
+}
+
+.login-logo {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #3b82f6, #6366f1);
+  color: #fff;
+  font-weight: 700;
+  font-size: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 12px;
+}
+
+.login-header h2 {
+  margin: 0 0 6px;
+  font-size: 22px;
+  color: var(--text-dark);
+}
+
+.login-header p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.login-card .form-group {
+  margin-bottom: 16px;
+}
+
+.login-error {
+  color: var(--danger);
+  font-size: 13px;
+  margin: 0 0 12px;
+  min-height: 18px;
+}
+
+.btn-login {
+  width: 100%;
+  padding: 11px 18px;
+  background: var(--primary);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.btn-login:hover {
+  background: var(--primary-hover);
+}
+
+.btn-logout {
+  padding: 8px 14px;
+  background: var(--danger);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.btn-logout:hover {
+  background: var(--danger-hover);
+}
+
 .layout { display: flex; min-height: 100vh; }
 
 /* Sidebar */
@@ -157,6 +255,7 @@ tr:hover td { background: #f8fafc; }
   position: fixed; bottom: 24px; right: 24px; background: #0f172a; color: #fff;
   padding: 12px 18px; border-radius: 8px; font-size: 14px; opacity: 0;
   pointer-events: none; transition: 0.3s; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.2);
+  z-index: 10000;
 }
 .toast.show { opacity: 1; }
 
