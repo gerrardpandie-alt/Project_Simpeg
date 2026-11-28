@@ -7,6 +7,12 @@ let semuaPegawai = [];
 let listDivisi = [];
 let listJabatan = [];
 
+const loginOverlay = document.getElementById("loginOverlay");
+const appWrapper = document.getElementById("appWrapper");
+const loginForm = document.getElementById("loginForm");
+const loginError = document.getElementById("loginError");
+const logoutBtn = document.getElementById("logoutBtn");
+
 const form = document.getElementById("pegawaiForm");
 const searchInput = document.getElementById("searchInput");
 const filterDivisi = document.getElementById("filterDivisi");
@@ -43,6 +49,69 @@ window.scrollToForm = function() {
   document.getElementById("formSection").scrollIntoView({ behavior: "smooth" });
   document.getElementById("nip").focus();
 };
+
+function tampilkanDashboard() {
+  if (loginOverlay) loginOverlay.style.display = "none";
+  if (appWrapper) appWrapper.style.display = "flex";
+  initApp();
+}
+
+function tampilkanLogin() {
+  if (appWrapper) appWrapper.style.display = "none";
+  if (loginOverlay) loginOverlay.style.display = "flex";
+}
+
+async function cekSesiLogin() {
+  const { data: { session } } = await supabaseClient.auth.getSession();
+  if (session) {
+    tampilkanDashboard();
+  } else {
+    tampilkanLogin();
+  }
+}
+
+if (loginForm) {
+  loginForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (loginError) loginError.textContent = "";
+    const btn = document.getElementById("loginBtn");
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = "Memverifikasi...";
+    }
+
+    const email = document.getElementById("loginEmail").value.trim();
+    const password = document.getElementById("loginPassword").value;
+
+    const { error } = await supabaseClient.auth.signInWithPassword({
+      email,
+      password
+    });
+
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = "Masuk ke Dashboard";
+    }
+
+    if (error) {
+      if (loginError) loginError.textContent = "Email atau password salah!";
+      return;
+    }
+
+    loginForm.reset();
+    showToast("Login berhasil! Selamat datang.");
+    tampilkanDashboard();
+  });
+}
+
+if (logoutBtn) {
+  logoutBtn.addEventListener("click", async () => {
+    await supabaseClient.auth.signOut();
+    semuaPegawai = [];
+    window.semuaPegawai = [];
+    tampilkanLogin();
+  });
+}
 
 async function initApp() {
   await loadMasterData();
@@ -391,4 +460,4 @@ window.cetakLaporanPegawaiPDF = function () {
 searchInput.addEventListener("input", applyFilters);
 filterDivisi.addEventListener("change", applyFilters);
 
-initApp();
+cekSesiLogin();
