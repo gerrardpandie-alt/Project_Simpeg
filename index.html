@@ -13,7 +13,31 @@
   <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
 </head>
 <body>
-  <div class="layout">
+  <!-- Gerbang Login Sebelum Masuk ke Data -->
+  <div id="loginOverlay" class="login-overlay">
+    <div class="login-card">
+      <div class="login-header">
+        <div class="login-logo">SC</div>
+        <h2>SIMPEG Cloud</h2>
+        <p>Kantor Pelayanan Terpadu Citra Bangsa — Silakan login terlebih dahulu</p>
+      </div>
+      <form id="loginForm">
+        <div class="form-group">
+          <label for="loginEmail">Email Admin</label>
+          <input type="email" id="loginEmail" placeholder="admin@kantor.id" required />
+        </div>
+        <div class="form-group">
+          <label for="loginPassword">Password</label>
+          <input type="password" id="loginPassword" placeholder="••••••••" required />
+        </div>
+        <p id="loginError" class="login-error"></p>
+        <button type="submit" id="loginBtn" class="btn-login">Masuk ke Dashboard</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Dashboard Utama (Tersembunyi sampai berhasil login) -->
+  <div id="appWrapper" class="layout" style="display: none;">
     <!-- Sidebar -->
     <aside class="sidebar">
       <div class="brand">
@@ -36,6 +60,9 @@
           <span id="statusText">Menghubungkan Cloud...</span>
         </div>
         <p class="author">Gerrard Pandie • 248111025</p>
+        <button type="button" id="logoutBtn" class="btn-logout" style="margin-top: 10px; width: 100%;">
+          Keluar (Logout)
+        </button>
       </div>
     </aside>
 
