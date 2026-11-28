@@ -30,8 +30,9 @@ function formatRupiah(angka) {
 }
 
 function getInitials(nama) {
-  return nama
-    .split(" ")
+  return (nama || "PG")
+    .trim()
+    .split(/\s+/)
     .slice(0, 2)
     .map(n => n[0])
     .join("")
@@ -93,6 +94,7 @@ async function loadPegawai() {
 
   setCloudStatus(true, "Terhubung • Supabase Cloud");
   semuaPegawai = data || [];
+  window.semuaPegawai = semuaPegawai;
   updateStats(semuaPegawai);
   applyFilters();
 }
@@ -139,8 +141,8 @@ function renderTable(data) {
         </td>
         <td><span class="badge ${badgeClass}">${p.status_aktif}</span></td>
         <td>
-          <button class="btn-sm btn-edit" onclick="editPegawai(${p.id})">Edit</button>
-          <button class="btn-sm btn-delete" onclick="hapusPegawai(${p.id})">Hapus</button>
+          <button type="button" class="btn-sm btn-edit" onclick="editPegawai(${p.id})">Edit</button>
+          <button type="button" class="btn-sm btn-delete" onclick="hapusPegawai(${p.id})">Hapus</button>
         </td>
       </tr>
     `;
@@ -153,9 +155,9 @@ function applyFilters() {
 
   const filtered = semuaPegawai.filter(p => {
     const matchText =
-      p.nama.toLowerCase().includes(q) ||
-      p.nip.toLowerCase().includes(q) ||
-      p.email.toLowerCase().includes(q);
+      (p.nama || "").toLowerCase().includes(q) ||
+      (p.nip || "").toLowerCase().includes(q) ||
+      (p.email || "").toLowerCase().includes(q);
     const matchDiv = divId === "" || String(p.id_divisi) === divId;
     return matchText && matchDiv;
   });
@@ -228,6 +230,163 @@ function resetForm() {
   document.getElementById("submitBtn").textContent = "Simpan Data Pegawai";
   document.getElementById("cancelBtn").style.display = "none";
 }
+
+window.cetakLaporanPegawaiPDF = function () {
+  if (!window.jspdf || !window.jspdf.jsPDF) {
+    alert("Library PDF belum termuat. Periksa koneksi internet lalu refresh halaman.");
+    return;
+  }
+
+  const dataSumber = Array.isArray(window.semuaPegawai) && window.semuaPegawai.length > 0
+    ? window.semuaPegawai
+    : semuaPegawai;
+
+  if (!dataSumber || dataSumber.length === 0) {
+    alert("Tidak ada data pegawai untuk dicetak.");
+    return;
+  }
+
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+
+  const namaInstansi = "KANTOR PELAYANAN TERPADU CITRA BANGSA";
+  const subInstansi = "SISTEM INFORMASI MANAJEMEN KEPEGAWAIAN (SIMPEG CLOUD)";
+  const judulLaporan = "LAPORAN DATA SELURUH PEGAWAI";
+
+  const sekarang = new Date();
+  const tanggalCetak = sekarang.toLocaleDateString("id-ID", {
+    day: "2-digit",
+    month: "long",
+    year: "numeric"
+  });
+
+  const totalPegawai = dataSumber.length;
+  const totalAktif = dataSumber.filter(p => (p.status_aktif || "").toLowerCase() === "aktif").length;
+  const totalNonAktif = totalPegawai - totalAktif;
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(14);
+  doc.setTextColor(15, 23, 42);
+  doc.text(namaInstansi, 148.5, 15, { align: "center" });
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9.5);
+  doc.setTextColor(71, 85, 105);
+  doc.text(subInstansi, 148.5, 20.5, { align: "center" });
+
+  doc.setDrawColor(15, 23, 42);
+  doc.setLineWidth(0.7);
+  doc.line(14, 24, 283, 24);
+  doc.setLineWidth(0.25);
+  doc.line(14, 25.3, 283, 25.3);
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(11.5);
+  doc.setTextColor(15, 23, 42);
+  doc.text(judulLaporan, 148.5, 32, { align: "center" });
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9);
+  doc.setTextColor(51, 65, 85);
+  doc.text(`Tanggal Cetak : ${tanggalCetak}`, 14, 39);
+  doc.text(
+    `Total Pegawai : ${totalPegawai}  |  Aktif : ${totalAktif}  |  Cuti / Nonaktif : ${totalNonAktif}`,
+    283,
+    39,
+    { align: "right" }
+  );
+
+  const rows = dataSumber.map((p, index) => [
+    index + 1,
+    p.nip || "-",
+    p.nama || "-",
+    p.email || "-",
+    p.divisi?.nama_divisi || "-",
+    p.jabatan?.nama_jabatan || "-",
+    formatRupiah(p.jabatan?.gaji_pokok ?? 0),
+    p.status_aktif || "-"
+  ]);
+
+  doc.autoTable({
+    startY: 43,
+    head: [[
+      "No",
+      "NIP",
+      "Nama Lengkap",
+      "Email",
+      "Divisi",
+      "Jabatan",
+      "Gaji Pokok",
+      "Status"
+    ]],
+    body: rows,
+    theme: "grid",
+    margin: { left: 14, right: 14, bottom: 38 },
+    styles: {
+      font: "helvetica",
+      fontSize: 8,
+      cellPadding: 2.2,
+      textColor: [30, 41, 59],
+      lineColor: [203, 213, 225],
+      lineWidth: 0.2
+    },
+    headStyles: {
+      fillColor: [30, 58, 138],
+      textColor: [255, 255, 255],
+      fontStyle: "bold",
+      halign: "center"
+    },
+    columnStyles: {
+      0: { halign: "center", cellWidth: 10 },
+      1: { cellWidth: 24 },
+      2: { cellWidth: 52 },
+      3: { cellWidth: 58 },
+      4: { cellWidth: 42 },
+      5: { cellWidth: 46 },
+      6: { halign: "right", cellWidth: 32 },
+      7: { halign: "center", cellWidth: 23 }
+    },
+    alternateRowStyles: {
+      fillColor: [248, 250, 252]
+    },
+    didDrawPage: function (data) {
+      const pageCount = doc.internal.getNumberOfPages();
+      doc.setFont("helvetica", "italic");
+      doc.setFontSize(8);
+      doc.setTextColor(100, 116, 139);
+      doc.text(
+        `SIMPEG Cloud — Kantor Pelayanan Terpadu Citra Bangsa | Halaman ${data.pageNumber} dari ${pageCount}`,
+        14,
+        doc.internal.pageSize.getHeight() - 8
+      );
+    }
+  });
+
+  let finalY = doc.lastAutoTable.finalY + 10;
+  const pageHeight = doc.internal.pageSize.getHeight();
+
+  if (finalY + 42 > pageHeight - 12) {
+    doc.addPage();
+    finalY = 22;
+  }
+
+  const ttdX = 220;
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9.5);
+  doc.setTextColor(15, 23, 42);
+  doc.text(`Kupang, ${tanggalCetak}`, ttdX, finalY);
+  doc.text("Mengetahui,", ttdX, finalY + 5);
+  doc.setFont("helvetica", "bold");
+  doc.text("Kepala Kantor Pelayanan Terpadu Citra Bangsa", ttdX, finalY + 10);
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9.5);
+  doc.text("( ............................................................ )", ttdX, finalY + 30);
+  doc.setFont("helvetica", "bold");
+  doc.text("NIP. ........................................", ttdX, finalY + 35.5);
+
+  doc.save("Laporan_Data_Pegawai_Kantor_Pelayanan_Terpadu_Citra_Bangsa.pdf");
+};
 
 searchInput.addEventListener("input", applyFilters);
 filterDivisi.addEventListener("change", applyFilters);
