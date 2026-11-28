@@ -3,12 +3,14 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SIMPEG Cloud — Sistem Informasi Kepegawaian</title>
+  <title>SIMPEG Cloud — Kantor Pelayanan Terpadu Citra Bangsa</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
 </head>
 <body>
   <div class="layout">
@@ -44,7 +46,10 @@
           <h1>Manajemen Kepegawaian Kantor Pelayanan Terpadu Citra Bangsa</h1>
           <p>Terintegrasi Real-Time dengan PostgreSQL Cloud (Supabase)</p>
         </div>
-        <button class="btn-primary" onclick="scrollToForm()">+ Pegawai Baru</button>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+          <button type="button" class="btn-secondary" onclick="cetakLaporanPegawaiPDF()">Cetak PDF</button>
+          <button type="button" class="btn-primary" onclick="scrollToForm()">+ Pegawai Baru</button>
+        </div>
       </header>
 
       <!-- Kartu Statistik -->
@@ -134,6 +139,7 @@
               <option value="">Semua Divisi</option>
             </select>
             <input type="text" id="searchInput" placeholder="Cari NIP, nama, atau email..." />
+            <button type="button" class="btn-primary" onclick="cetakLaporanPegawaiPDF()">Cetak PDF</button>
           </div>
         </div>
 
@@ -163,5 +169,183 @@
   <div id="toast" class="toast"></div>
 
   <script src="app.js"></script>
+  <script>
+    window.cetakLaporanPegawaiPDF = function () {
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        alert("Library PDF belum termuat. Periksa koneksi internet lalu refresh halaman.");
+        return;
+      }
+
+      const dataSumber =
+        Array.isArray(window.semuaPegawai) && window.semuaPegawai.length > 0
+          ? window.semuaPegawai
+          : typeof semuaPegawai !== "undefined"
+          ? semuaPegawai
+          : [];
+
+      if (!dataSumber || dataSumber.length === 0) {
+        alert("Tidak ada data pegawai untuk dicetak.");
+        return;
+      }
+
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+
+      const namaInstansi = "KANTOR PELAYANAN TERPADU CITRA BANGSA";
+      const subInstansi = "SISTEM INFORMASI MANAJEMEN KEPEGAWAIAN (SIMPEG CLOUD)";
+      const judulLaporan = "LAPORAN DATA SELURUH PEGAWAI";
+
+      const sekarang = new Date();
+      const tanggalCetak = sekarang.toLocaleDateString("id-ID", {
+        day: "2-digit",
+        month: "long",
+        year: "numeric"
+      });
+
+      const totalPegawai = dataSumber.length;
+      const totalAktif = dataSumber.filter(
+        (p) => (p.status_aktif || "").toLowerCase() === "aktif"
+      ).length;
+      const totalNonAktif = totalPegawai - totalAktif;
+
+      const formatRupiah = (nilai) => {
+        const angka = Number(nilai || 0);
+        return "Rp " + angka.toLocaleString("id-ID");
+      };
+
+      // Kop Laporan Resmi
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(14);
+      doc.setTextColor(15, 23, 42);
+      doc.text(namaInstansi, 148.5, 15, { align: "center" });
+
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(9.5);
+      doc.setTextColor(71, 85, 105);
+      doc.text(subInstansi, 148.5, 20.5, { align: "center" });
+
+      doc.setDrawColor(15, 23, 42);
+      doc.setLineWidth(0.7);
+      doc.line(14, 24, 283, 24);
+      doc.setLineWidth(0.25);
+      doc.line(14, 25.3, 283, 25.3);
+
+      // Judul & Ringkasan
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(11.5);
+      doc.setTextColor(15, 23, 42);
+      doc.text(judulLaporan, 148.5, 32, { align: "center" });
+
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(9);
+      doc.setTextColor(51, 65, 85);
+      doc.text(`Tanggal Cetak : ${tanggalCetak}`, 14, 39);
+      doc.text(
+        `Total Pegawai : ${totalPegawai}  |  Aktif : ${totalAktif}  |  Cuti / Nonaktif : ${totalNonAktif}`,
+        283,
+        39,
+        { align: "right" }
+      );
+
+      // Tabel Seluruh Pegawai
+      const rows = dataSumber.map((p, index) => {
+        const namaDivisi = p.divisi?.nama_divisi || p.nama_divisi || "-";
+        const namaJabatan = p.jabatan?.nama_jabatan || p.nama_jabatan || "-";
+        const gajiPokok = p.jabatan?.gaji_pokok ?? p.gaji_pokok ?? 0;
+
+        return [
+          index + 1,
+          p.nip || "-",
+          p.nama || "-",
+          p.email || "-",
+          namaDivisi,
+          namaJabatan,
+          formatRupiah(gajiPokok),
+          p.status_aktif || "-"
+        ];
+      });
+
+      doc.autoTable({
+        startY: 43,
+        head: [[
+          "No",
+          "NIP",
+          "Nama Lengkap",
+          "Email",
+          "Divisi",
+          "Jabatan",
+          "Gaji Pokok",
+          "Status"
+        ]],
+        body: rows,
+        theme: "grid",
+        margin: { left: 14, right: 14, bottom: 38 },
+        styles: {
+          font: "helvetica",
+          fontSize: 8,
+          cellPadding: 2.2,
+          textColor: [30, 41, 59],
+          lineColor: [203, 213, 225],
+          lineWidth: 0.2
+        },
+        headStyles: {
+          fillColor: [30, 58, 138],
+          textColor: [255, 255, 255],
+          fontStyle: "bold",
+          halign: "center"
+        },
+        columnStyles: {
+          0: { halign: "center", cellWidth: 10 },
+          1: { cellWidth: 24 },
+          2: { cellWidth: 52 },
+          3: { cellWidth: 58 },
+          4: { cellWidth: 42 },
+          5: { cellWidth: 46 },
+          6: { halign: "right", cellWidth: 32 },
+          7: { halign: "center", cellWidth: 23 }
+        },
+        alternateRowStyles: {
+          fillColor: [248, 250, 252]
+        },
+        didDrawPage: function (data) {
+          const pageCount = doc.internal.getNumberOfPages();
+          doc.setFont("helvetica", "italic");
+          doc.setFontSize(8);
+          doc.setTextColor(100, 116, 139);
+          doc.text(
+            `SIMPEG Cloud — Kantor Pelayanan Terpadu Citra Bangsa | Halaman ${data.pageNumber} dari ${pageCount}`,
+            14,
+            doc.internal.pageSize.getHeight() - 8
+          );
+        }
+      });
+
+      // Blok Tanda Tangan di Bagian Bawah
+      let finalY = doc.lastAutoTable.finalY + 10;
+      const pageHeight = doc.internal.pageSize.getHeight();
+
+      if (finalY + 42 > pageHeight - 12) {
+        doc.addPage();
+        finalY = 22;
+      }
+
+      const ttdX = 220;
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(9.5);
+      doc.setTextColor(15, 23, 42);
+      doc.text(`Kupang, ${tanggalCetak}`, ttdX, finalY);
+      doc.text("Mengetahui,", ttdX, finalY + 5);
+      doc.setFont("helvetica", "bold");
+      doc.text("Kepala Kantor Pelayanan Terpadu Citra Bangsa", ttdX, finalY + 10);
+
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(9.5);
+      doc.text("( ............................................................ )", ttdX, finalY + 30);
+      doc.setFont("helvetica", "bold");
+      doc.text("NIP. ........................................", ttdX, finalY + 35.5);
+
+      doc.save("Laporan_Data_Pegawai_Kantor_Pelayanan_Terpadu_Citra_Bangsa.pdf");
+    };
+  </script>
 </body>
 </html>
